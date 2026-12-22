@@ -1,27 +1,28 @@
-# ♻️ Gestión de Residuos en Ecuador con Machine Learning
+# Gestión de residuos en Ecuador con Machine Learning
 
-> ¿Cómo gestionan sus residuos los municipios del Ecuador? Dos miradas sobre los mismos datos: primero descubrimos perfiles y después ponemos a prueba una predicción.
+Dos análisis de los registros municipales del INEC de 2024. El primero descubre perfiles de gestión y el segundo evalúa si se puede predecir el reporte de separación en la fuente.
 
-![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?logo=scikitlearn&logoColor=white)
-![Datos](https://img.shields.io/badge/Datos-INEC%202024-2E7D32)
 
-## 🗺️ El recorrido
+## Recorrido
 
 ```mermaid
 flowchart LR
-    A[📊 INEC 2024<br>221 municipios] --> B[👣 Huellas municipales<br>Clustering]
-    A --> C[🔎 Pistas de separación<br>Clasificación]
-    B -. aporta contexto .-> C
+    A[INEC 2024 · 221 municipios] --> B[Perfiles municipales · clustering]
+    A --> C[Separación reportada · clasificación]
+    B -. contexto .-> C
 ```
 
-## 👣 01 · Huellas municipales
+## 01 · Huellas municipales
 
-**Pregunta:** ¿qué perfiles de gestión aparecen en los registros municipales?
+**Pregunta.** ¿Qué perfiles aparecen al comparar cobertura de barrido, recuperación de inorgánicos, recolección diferenciada y tamaño de operación?
 
-Comparamos K-Means y agrupamiento jerárquico (Ward) con 217 municipios y cuatro indicadores: cobertura de barrido, recuperación de inorgánicos, recolección diferenciada y tamaño de la operación.
+Comparamos K-Means y agrupamiento jerárquico con Ward sobre 217 municipios. Elegimos seis grupos para describir diferencias entre indicadores. La silueta fue 0,384, frente a 0,405 con tres grupos. Algunos grupos son pequeños y sensibles a la inicialización.
 
-**Resultado:** elegimos K-Means con 6 grupos.
+![Proyección PCA de los seis perfiles municipales](assets/perfiles_pca.png)
+
+Los dos componentes de la proyección explican el 58,93 % de la variabilidad. Las métricas de agrupamiento se calcularon sobre los cuatro indicadores estandarizados.
 
 | Perfil | Municipios |
 |---|---:|
@@ -32,49 +33,64 @@ Comparamos K-Means y agrupamiento jerárquico (Ward) con 217 municipios y cuatro
 | Barrido alto, operación pequeña | 69 |
 | Alta recuperación de inorgánicos | 3 |
 
-La silueta es 0,384. Con 3 grupos era algo mayor (0,405), pero preferimos un mayor detalle. La solución es sensible a la inicialización.
+[Preparación](01-huellas-municipales/01_limpieza.ipynb) · [Clustering](01-huellas-municipales/02_perfiles_clustering.ipynb) · [Informe](01-huellas-municipales/informe_huellas_municipales.pdf)
 
-📓 [Limpieza](01-huellas-municipales/01_limpieza.ipynb) · [Clustering](01-huellas-municipales/02_perfiles_clustering.ipynb) · 📄 [Informe](01-huellas-municipales/informe_huellas_municipales.pdf)
+## 02 · Pistas de separación
 
-## 🔎 02 · Pistas de separación
+**Pregunta.** ¿Podemos estimar si un municipio reporta separación en la fuente usando características del servicio que no revelan directamente esa respuesta?
 
-**Pregunta:** ¿se puede predecir si un municipio reporta separación en la fuente, sin usar datos que revelen la respuesta?
+Comparamos clasificadores mediante validación cruzada anidada. El SVM obtuvo ROC-AUC medio de 0,737 en validación y 0,697 en la prueba de 45 municipios.
 
-Comparamos varios modelos con validación cruzada anidada y elegimos un SVM con kernel RBF y umbral de 0,375.
+![Curva ROC y precisión-recall del SVM en prueba](assets/curva_roc.png)
 
-| En prueba (45 municipios) | SVM | Clase mayoritaria |
+| Métrica en prueba | SVM | Clase mayoritaria |
 |---|---:|---:|
-| Accuracy | 0,711 | **0,733** |
-| Recall | **0,583** | 0,000 |
-| F1 | **0,519** | 0,000 |
-| ROC-AUC | **0,697** | 0,500 |
+| Exactitud | 0,711 | 0,733 |
+| Recall | 0,583 | 0,000 |
+| F1 | 0,519 | 0,000 |
+| ROC-AUC | 0,697 | 0,500 |
 
-**Lectura:** el modelo identifica 7 de los 12 municipios que sí separan, aunque no supera en accuracy a la referencia. La prueba es pequeña y había sido consultada en versiones anteriores, así que el resultado es exploratorio.
+El modelo identificó 7 de los 12 municipios que reportan separación. La prueba es pequeña y ya había sido consultada en versiones anteriores del trabajo, por lo que los resultados son exploratorios.
 
-📓 [Notebook](02-pistas-de-separacion/prediccion_separacion.ipynb) · 📄 [Informe](02-pistas-de-separacion/informe_pistas_de_separacion.pdf)
+[Clasificación](02-pistas-de-separacion/prediccion_separacion.ipynb) · [Informe](02-pistas-de-separacion/informe_pistas_de_separacion.pdf)
 
-## 📁 Estructura
+## Cómo ejecutarlo
 
+Se recomienda Python 3.11. Descarga o clona el repositorio completo y abre una terminal en su raíz. Instala las dependencias y abre JupyterLab.
+
+```bash
+python -m pip install -r requirements.txt
+python -m jupyterlab
 ```
-├── data/                      Base original, base limpia y diccionario
-├── 01-huellas-municipales/    Limpieza, clustering e informe
-└── 02-pistas-de-separacion/   Modelos supervisados e informe
+
+Ejecuta los cuadernos de arriba abajo en este orden.
+
+1. `01-huellas-municipales/01_limpieza.ipynb` regenera el CSV limpio en `Data/`.
+2. `01-huellas-municipales/02_perfiles_clustering.ipynb` lee el CSV limpio.
+3. `02-pistas-de-separacion/prediccion_separacion.ipynb` lee el CSV original y ejecuta la comparación de modelos.
+
+Los cuadernos buscan `Data/` desde la raíz o sus subcarpetas. Los resultados exportados se guardan en `resultados/reto1/` y `resultados/reto2/`. La búsqueda de hiperparámetros del segundo reto puede tardar varios minutos.
+
+Para usar Colab, descarga el repositorio completo, descomprime su contenido en el entorno de Colab y establece como directorio de trabajo la raíz que contiene `Data/`. Abre después los cuadernos desde esa copia.
+
+## Estructura
+
+```text
+Data/                         CSV original, CSV limpio y diccionario
+01-huellas-municipales/        Preparación, clustering e informe
+02-pistas-de-separacion/       Clasificación e informe
+assets/                       Gráficos del README
+requirements.txt              Dependencias de Python
 ```
 
-## 🚀 Cómo reproducirlo
+## Fuente y alcance
 
-Descarga un notebook, ábrelo en [Google Colab](https://colab.research.google.com/) y ejecuta las celdas en orden.
+Fuente de los datos [INEC, GAD Municipales](https://www.ecuadorencifras.gob.ec/gad-municipales/), edición 2024. Consulta [la documentación de los archivos](Data/README.md).
 
-## ⚠️ Alcance
+Los registros reflejan información reportada por los municipios. Los perfiles y las predicciones tienen fines académicos y requieren verificación adicional antes de cualquier uso práctico.
 
-Trabajo académico sobre datos reportados por los municipios. No es un ranking ni una evaluación oficial, y no sirve para asignar recursos.
-
-## 📚 Fuente
-
-INEC, *Estadística de Información Ambiental Económica en GAD Municipales: Gestión de Residuos Sólidos 2024*. [Portal oficial](https://www.ecuadorencifras.gob.ec/gad-municipales/)
-
-## 👥 Equipo
+## Equipo
 
 Sebastián Arellano · Emilio Escobar · Karen Valverde
 
-Aprendizaje Automático, Ciencia de Datos, PUCE · Docente: Andrés Merino
+Aprendizaje Automático, Ciencia de Datos, PUCE · Docente Andrés Merino
